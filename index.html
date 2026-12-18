@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily report builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#a0a0a0);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#f1f1f1,#1b1b1b);--red:#e4002b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+header{border-top:8px solid var(--line);padding-top:18px;margin-bottom:28px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 10px}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.steps{display:grid;gap:0;border-top:2px solid var(--line)}
+.step{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.num{font-size:44px;font-weight:800;font-stretch:112%;line-height:1}
+.step h2{font-size:19px;margin:2px 0 4px}
+.step p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.drop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:2px dashed var(--mute);padding:14px;min-height:64px;cursor:pointer}
+.drop.ok{border-style:solid;border-color:var(--line);background:var(--soft)}
+.drop.over{border-color:var(--red)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop .name{font-weight:600;overflow-wrap:anywhere}
+.drop:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.opts{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px}
+label.f{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+input[type=date],textarea{width:100%;font:16px Archivo,sans-serif;padding:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.run{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:24px}
+button,.dl{font:800 18px Archivo,sans-serif;font-stretch:112%;background:var(--red);color:#fff;border:0;padding:14px 28px;min-height:52px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{background:var(--mute);cursor:not-allowed}
+button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+#status{color:var(--mute)}
+#status.err{color:var(--red);font-weight:600}
+#result{display:none;margin-top:28px;border-top:8px solid var(--red);padding-top:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:12px 0 20px}
+.figs div{border-top:2px solid var(--line);padding-top:6px}
+.figs b{display:block;font-size:24px;font-weight:800;font-stretch:112%;line-height:1.1}
+.figs span{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px;margin-top:28px}
+@media(max-width:600px){.step{grid-template-columns:44px minmax(0,1fr)}.num{font-size:30px}.opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Daily report builder</h1>
+  <p>Upload the two billing exports and the last daily report, then press Run. Your files are processed inside this browser and are never uploaded to a server.</p>
+</header>
+
+<form id="f" class="steps">
+  <div class="step"><div class="num">1</div><div>
+    <h2>Exported energy</h2><p>The billing export, e.g. ExportedEnergy-2026-12-18_00-05-45.xlsx</p>
+    <label class="drop" data-key="exported"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
+  </div></div>
+  <div class="step"><div class="num">2</div><div>
+    <h2>Imported energy</h2><p>The billing import, e.g. ImportedEnergy-2026-12-18_00-05-45.xlsx</p>
+    <label class="drop" data-key="imported"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
+  </div></div>
+  <div class="step"><div class="num">3</div><div>
+    <h2>Last daily report</h2><p>Any previous Daily_Report file. It is used as the layout and every value is replaced.</p>
+    <label class="drop" data-key="template"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
+  </div></div>
+  <div class="step"><div class="num">4</div><div>
+    <h2>Options</h2><p>Leave the date empty to use the last complete day in the export file.</p>
+    <div class="opts">
+      <div><label class="f" for="day">Report date</label><input type="date" id="day"></div>
+      <div><label class="f" for="notes">Operation and maintenance notes (up to 4 lines)</label><textarea id="notes" placeholder="Leave empty to keep the notes from the last report"></textarea></div>
+    </div>
+  </div></div>
+</form>
+
+<div class="run">
+  <button id="go" type="button" disabled>Run</button>
+  <span id="status" role="status">Loading the Excel engine…</span>
+</div>
+
+<section id="result" aria-live="polite">
+  <h2 id="rtitle" style="font-size:28px;margin:0"></h2>
+  <div class="figs" id="figs"></div>
+  <a class="dl" id="dl" href="#">Download report</a>
+</section>
+
+<p class="note">Billing files must be the ones saved by Excel (with calculated values). If a value is missing, the page says which one.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+{
+  const files = {};
+  const $ = id => document.getElementById(id);
+  const status = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
+  const ready = () => { $('go').disabled = !(py && files.exported && files.imported && files.template); };
+  let py = null;
+
+  for (const d of document.querySelectorAll('.drop')) {
+    const inp = d.querySelector('input');
+    const set = f => {
+      if (!f) return;
+      files[d.dataset.key] = f;
+      d.querySelector('.name').textContent = f.name;
+      d.classList.add('ok');
+      ready();
+    };
+    inp.addEventListener('change', () => set(inp.files[0]));
+    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', () => d.classList.remove('over'));
+    d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); set(e.dataTransfer.files[0]); });
+  }
+
+  async function boot() {
+    try {
+      py = await loadPyodide();
+      status('Loading the Excel library…');
+      const wheels = [
+        'https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl',
+        'https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl',
+      ];
+      for (const w of wheels) {
+        const r = await fetch(w);
+        if (!r.ok) throw new Error('Could not load ' + w.split('/').pop());
+        py.unpackArchive(await r.arrayBuffer(), 'wheel');
+      }
+      const src = await (await fetch('fill_report.py')).text();
+      py.FS.writeFile('/home/pyodide/fill_report.py', src);
+      await py.runPythonAsync('import fill_report');
+      status('Ready. Add the three files and press Run.');
+      ready();
+    } catch (e) {
+      py = null;
+      status('The Excel engine failed to load: ' + e.message, true);
+    }
+  }
+  boot();
+
+  let lastUrl = null;
+  $('go').addEventListener('click', async () => {
+    $('go').disabled = true;
+    $('result').style.display = 'none';
+    status('Working… this takes a few seconds.');
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      const buf = async f => new Uint8Array(await f.arrayBuffer());
+      py.globals.set('ex_b', await buf(files.exported));
+      py.globals.set('im_b', await buf(files.imported));
+      py.globals.set('tp_b', await buf(files.template));
+      py.globals.set('day_s', $('day').value || null);
+      const n = $('notes').value.trim();
+      py.globals.set('notes_s', n ? n : null);
+      const res = await py.runPythonAsync(`
+import fill_report, json
+data, s = fill_report.fill(bytes(ex_b.to_py()), bytes(im_b.to_py()), bytes(tp_b.to_py()), day_s, notes_s)
+(data, json.dumps(s))`);
+      const [dataProxy, sJson] = res.toJs();
+      const bytes = dataProxy.toJs ? dataProxy.toJs() : dataProxy;
+      res.destroy();
+      const s = JSON.parse(sJson);
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(new Blob([bytes], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      $('dl').href = lastUrl;
+      $('dl').download = s.filename;
+      $('rtitle').textContent = 'Report for ' + s.day + ' is ready';
+      const figs = [
+        ['Exported', s.exported_mwh.toFixed(3) + ' MWh'],
+        ['Generated', s.generated_mwh.toFixed(3) + ' MWh'],
+        ['Imported', s.imported_mwh.toFixed(3) + ' MWh'],
+        ['Month exported', s.month_exported_mwh.toFixed(3) + ' MWh'],
+        ['PRm', typeof s.prm === 'number' ? (s.prm * 100).toFixed(2) + ' %' : String(s.prm)],
+        ['Availability', typeof s.availability === 'number' ? (s.availability * 100).toFixed(1) + ' %' : String(s.availability)],
+      ];
+      const box = $('figs');
+      box.textContent = '';
+      for (const [k, v] of figs) {
+        const d = document.createElement('div');
+        const b = document.createElement('b'); b.textContent = v;
+        const sp = document.createElement('span'); sp.textContent = k;
+        d.append(b, sp); box.append(d);
+      }
+      $('result').style.display = 'block';
+      status('Done.');
+    } catch (e) {
+      const msg = String(e.message || e).trim().split('\n').filter(Boolean).pop();
+      status('Error: ' + msg, true);
+    } finally {
+      ready();
+    }
+  });
+}
+</script>
+</body>
+</html>
