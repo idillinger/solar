@@ -134,12 +134,16 @@ def fill(exported, imported, template, day=None, notes=None):
         raise ValueError(f"Export meter reading at {month_start} (month start) is missing")
     month_acc = (acc1 + acc2) - (rm[M1] + rm[M2])
 
-    # ---- inverter daily energy (counter at next-day 00:00) ------------------
+    # ---- inverter daily energy ---------------------------------------------
+    # Each inverter has a daily counter that resets shortly after midnight.
+    # Some counters have already started dropping in the 00:00 reading, so
+    # take the highest reading of the day (00:00 of the day itself is the
+    # previous day's total, so it is skipped) together with next-day 00:00.
     inv_end = inv.get(nxt)
     def inv_val(i):
-        if inv_end and _num(inv_end[i]):
-            return inv_end[i] / 1000
         v = [r[i] for r in d_inv if r[0] != start and _num(r[i])]
+        if inv_end and _num(inv_end[i]):
+            v.append(inv_end[i])
         return (max(v) / 1000) if v else 0
     inv1 = [inv_val(i) for i in INV_A]
     inv2 = [inv_val(i) for i in INV_B]
