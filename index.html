@@ -378,6 +378,17 @@ data, s = fill_report.fill(bytes(ex_b.to_py()), bytes(im_b.to_py()), bytes(tp_b.
       ], 'At 00:00 (previous)', 'At 24:00 (new)'));
       return box;
     }],
+    ['NEPCO tanks log', 'one new row in the Tanks sheet', false, () => grid([
+      ['HFO 901 level (%)', 'nepco.tanks.hfo_pct.0'], ['HFO 901 temp (°C)', 'nepco.tanks.hfo_temp.0'],
+      ['HFO 902 level (%)', 'nepco.tanks.hfo_pct.1'], ['HFO 902 temp (°C)', 'nepco.tanks.hfo_temp.1'],
+      ['HFO 903 level (%)', 'nepco.tanks.hfo_pct.2'], ['HFO 903 temp (°C)', 'nepco.tanks.hfo_temp.2'],
+      ['HFO 904 level (%)', 'nepco.tanks.hfo_pct.3'], ['HFO 904 temp (°C)', 'nepco.tanks.hfo_temp.3'],
+      ['LFO 901 level (%)', 'nepco.tanks.lfo_pct.0'], ['LFO 902 level (%)', 'nepco.tanks.lfo_pct.1'],
+      ['LFO tanks temp (°C)', 'nepco.tanks.lfo_temp'],
+      ['HFO trucks unloaded', 'nepco.tanks.hfo_trucks'], ['HFO received, NEBRAS (kg)', 'nepco.tanks.nebras_hfo_kg'],
+      ['HFO received, NEPCO (kg)', 'nepco.tanks.nepco_hfo_kg'],
+      ['LFO trucks unloaded', 'nepco.tanks.lfo_trucks'], ['LFO received (kg)', 'nepco.tanks.lfo_kg'],
+    ])],
     ['Carried from the last report', 'filled in after each run', false, () => {
       const box = document.createElement('div');
       const p = document.createElement('p');
@@ -473,7 +484,7 @@ data, s = fill_report.fill(bytes(ex_b.to_py()), bytes(im_b.to_py()), bytes(tp_b.
   // Saved: {lastDay, carry: readings for the day after lastDay, days: {date: readings used for that date}}
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const nextDay = iso => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
-  const CARRIED = /^(base\.|water_prev|boiler_\w+_prev|nepco\.(mvar|tot)_prev)/;
+  const CARRIED = /^(base\.|water_prev|boiler_\w+_prev|nepco\.(mvar|tot)_prev|nepco\.history)/;
   let state = null;
   function source(day) {
     const sv = saved();
@@ -562,14 +573,18 @@ a, b, s = ipp4_report.fill(bytes(en_b.to_py()), bytes(t1_b.to_py()), bytes(t2_b.
       for (const w of s.warnings) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
       // remember readings: this day's own readings, and (if it is the latest day) what carries to the next day
       const used = collect(); used.day = s.day_iso;
+      used.nepco.history = s.carry.nepco.history;
       const sv = saved();
       sv.days = sv.days || {};
       sv.days[s.day_iso] = used;
       for (const k of Object.keys(sv.days).sort().slice(0, -45)) delete sv.days[k];
       if (!sv.lastDay || s.day_iso >= sv.lastDay) {
+        const t = used.nepco.tanks;
         sv.carry = merge(s.carry, {
           hfo_tank_pct: used.hfo_tank_pct, lfo_tank_pct: used.lfo_tank_pct,
           sludge_pct: used.sludge_pct, nh3_tank_pct: used.nh3_tank_pct,
+          nepco: {tanks: {hfo_pct: t.hfo_pct, hfo_temp: t.hfo_temp, lfo_pct: t.lfo_pct, lfo_temp: t.lfo_temp,
+                          hfo_trucks: 0, lfo_trucks: 0, lfo_kg: 0, nebras_hfo_kg: 0, nepco_hfo_kg: 0}},
         });
         sv.lastDay = s.day_iso;
       }

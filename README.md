@@ -51,7 +51,7 @@ The same `fill_report.py` is used by the website and the command line.
 (`PPA_..._EnergyCharge-*.xlsx`) and the readings typed on the page:
 
 - `templates/ipp4.xlsx`: AES Levant IPP4 daily report
-- `templates/nepco.xlsx`: NEPCO daily report (Fuel and Energy sheet)
+- `templates/nepco.xlsx`: NEPCO daily report (Fuel and Energy sheet, plus one new row in the Tanks log)
 
 ## From the billing file
 | Report value | Billing source (EnergyCharge) |
@@ -77,7 +77,7 @@ values and can differ slightly from SCADA.
 ## Typed on the page
 Maintenance and fault hours, NOx/SOx, ammonia, water meters, aux-boiler meters,
 tank levels, humidity, VOMC, activities, MVArh readings, fuel totalizers (estimated
-from billing flows when left empty). The browser saves each
+from billing flows when left empty) and the Tanks log row. The browser saves each
 day's readings, so the next day's "previous" readings, total running hours, YTD
 export and days without LTI are filled in automatically.
 

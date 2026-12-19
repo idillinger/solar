@@ -3,7 +3,7 @@
 Inputs:
   energy    - EnergyCharge billing workbook (PPA_..._EnergyCharge-*.xlsx)
   ipp4_tpl  - IPP4 daily report template (templates/ipp4.xlsx)
-  nepco_tpl - NEPCO daily report template (templates/nepco.xlsx, Fuel and Energy sheet)
+  nepco_tpl - NEPCO daily report template (templates/nepco.xlsx)
   inputs    - dict of readings typed on the page (see DEFAULTS for the shape)
 
 Energy, fuel, gas and temperature values come from the billing workbook.
@@ -70,6 +70,12 @@ DEFAULTS = {
         "tot_prev": [28870000, 365494000, 144484000, 104359000,
                      144533000, 9106000, 233628000, 240768000],
         "tot_new": [None] * 8,
+        "tanks": {
+            "hfo_pct": [None] * 4, "hfo_temp": [None] * 4, "hfo_trucks": 0,
+            "lfo_pct": [None] * 2, "lfo_temp": None, "lfo_kg": 0, "lfo_trucks": 0,
+            "nebras_hfo_kg": 0, "nepco_hfo_kg": 0,
+        },
+        "history": [],
     },
 }
 
@@ -345,6 +351,12 @@ class Sheet:
         else:
             cell = f'<c r="{ref}"{sa}><v>{float(value)!r}</v></c>'
         row[1][ref] = cell
+
+    def add_row(self, n, open_tag):
+        self.parsed[n] = [re.sub(r'\br="\d+"', f'r="{n}"', open_tag, count=1), {}]
+
+    def max_row(self):
+        return max(list(self.rows) + list(self.parsed))
 
     def xml(self):
         nums = sorted(set(self.rows) | set(self.parsed))
@@ -676,9 +688,64 @@ def fill(energy, ipp4_tpl, nepco_tpl, inputs=None):
     ns.set("C34", None if ng_gj is None else round(ng_gj, 1))
     ns.set("C36", ng_sm3 if ng_sm3 is not None else None)
 
+    # Tanks log: append rows after the template's last day
+    ts = nb.sheet("Tanks")
+    last = ts.max_row()
+    tpl_open = ts.rows[last][:ts.rows[last].index(">") + 1]
+    styles = {}
+    for cm in _CELL_RE.finditer(ts.rows[last]):
+        tag = cm.group(0)[:cm.group(0).index(">")]
+        styles[_ref_split(_attr(tag, "r"))[0]] = _attr(tag, "s")
+    last_cell = ts.get(f"A{last}")
+    last_serial = float(re.search(r"<v>([^<]*)</v>", last_cell).group(1)) if last_cell else 0
+    last_date = dt.date(1899, 12, 30) + dt.timedelta(days=int(last_serial))
+    t = nep["tanks"]
+    today_row = {
+        "date": day.isoformat(),
+        "hfo_pct": t["hfo_pct"], "hfo_temp": t["hfo_temp"], "hfo_trucks": t["hfo_trucks"],
+        "lfo_pct": t["lfo_pct"], "lfo_temp": t["lfo_temp"], "lfo_kg": t["lfo_kg"],
+        "lfo_trucks": t["lfo_trucks"], "nebras_hfo_kg": t["nebras_hfo_kg"],
+        "nepco_hfo_kg": t["nepco_hfo_kg"],
+    }
+    hist = {h["date"]: h for h in nep.get("history") or [] if isinstance(h, dict) and h.get("date")}
+    hist[today_row["date"]] = today_row
+    rows = [hist[k] for k in sorted(hist) if dt.date.fromisoformat(k) > last_date
+            and dt.date.fromisoformat(k) <= day]
+    if day <= last_date:
+        warn.add(f"Tanks log already ends on {last_date:%d-%b-%Y}; no row added")
+    r = last
+    for h in rows:
+        r += 1
+        ts.add_row(r, tpl_open)
+        st = lambda c: styles.get(c)
+        hp, ht, lp = h["hfo_pct"], h["hfo_temp"], h["lfo_pct"]
+        ts.set(f"A{r}", dt.date.fromisoformat(h["date"]), st("A"))
+        for (lv, lm, q, tc), k in zip((("B", "C", "D", "E"), ("F", "G", "H", "I"),
+                                       ("J", "K", "L", "M"), ("N", "O", "P", "Q")), range(4)):
+            ts.set(f"{lv}{r}", _f(hp[k]), st(lv))
+            ts.set(f"{lm}{r}", f"=13.888*0.01*{lv}{r}", st(lm))
+            ts.set(f"{q}{r}", f"=15.15*15.15*3.14*{lm}{r}", st(q))
+            ts.set(f"{tc}{r}", _f(ht[k]), st(tc))
+        ts.set(f"R{r}", _f(h["hfo_trucks"]) or 0, st("R"))
+        ts.set(f"S{r}", f"=IF(R{r}=0,0,AD{r}/R{r})", st("S"))
+        for (lv, lm, q, tc), k in zip((("T", "U", "V", "W"), ("X", "Y", "Z", "AA")), range(2)):
+            ts.set(f"{lv}{r}", _f(lp[k]), st(lv))
+            ts.set(f"{lm}{r}", f"=13.888*0.01*{lv}{r}", st(lm))
+            ts.set(f"{q}{r}", f"=13.15*13.15*3.14*{lm}{r}", st(q))
+            ts.set(f"{tc}{r}", _f(h["lfo_temp"]), st(tc))
+        ts.set(f"AB{r}", _f(h["lfo_kg"]) or 0, st("AB"))
+        ts.set(f"AC{r}", _f(h["lfo_trucks"]) or 0, st("AC"))
+        ts.set(f"AD{r}", _f(h["nebras_hfo_kg"]) or 0, st("AD"))
+        ts.set(f"AE{r}", _f(h["nepco_hfo_kg"]) or 0, st("AE"))
+        ts.set(f"AF{r}", 0, st("AF"))
+        ts.set(f"AG{r}", 0, st("AG"))
+    if r != last:
+        ts.head = re.sub(r'<dimension ref="([A-Z]+\d+):([A-Z]+)\d+"/>',
+                         lambda m: f'<dimension ref="{m.group(1)}:{m.group(2)}{r}"/>', ts.head)
     nepco_bytes = nb.save()
 
     # ---- summary and values to carry to the next report ------------------
+    keep_hist = sorted(hist.values(), key=lambda h: h["date"])[-400:]
     carry = {
         "base": {"date": day.isoformat(),
                  "run_hours": [None if v is None else round(v, 4) for v in run_total],
@@ -691,6 +758,7 @@ def fill(energy, ipp4_tpl, nepco_tpl, inputs=None):
         "nepco": {
             "mvar_prev": [_f(v) if _f(v) is not None else _f(p) for v, p in zip(nep["mvar_new"], nep["mvar_prev"])],
             "tot_prev": tot_end,
+            "history": keep_hist,
         },
     }
     summary = {
