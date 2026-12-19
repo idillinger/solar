@@ -11,9 +11,15 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 main{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
-header{border-top:8px solid var(--line);padding-top:18px;margin-bottom:28px}
+header{border-top:8px solid var(--line);padding-top:18px;margin-bottom:20px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 10px}
 header p{margin:0;color:var(--mute);max-width:62ch}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:24px}
+.tabs button{background:none;color:var(--ink);border:0;border-bottom:6px solid transparent;margin-bottom:-2px;padding:10px 22px;min-height:48px;font:800 20px Archivo,sans-serif;font-stretch:112%;cursor:pointer}
+.tabs button[aria-selected=true]{border-bottom-color:var(--red)}
+.tabs button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.panel[hidden]{display:none}
+.lead{color:var(--mute);margin:0 0 18px;max-width:70ch}
 .steps{display:grid;gap:0;border-top:2px solid var(--line)}
 .step{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
 .num{font-size:44px;font-weight:800;font-stretch:112%;line-height:1}
@@ -27,30 +33,65 @@ header p{margin:0;color:var(--mute);max-width:62ch}
 .drop:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .opts{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px}
 label.f{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
-input[type=date],textarea{width:100%;font:16px Archivo,sans-serif;padding:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=date],input[type=number],input[type=text],textarea{width:100%;font:16px Archivo,sans-serif;padding:8px 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=number]{font-variant-numeric:tabular-nums}
 textarea{min-height:96px;resize:vertical}
 .run{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:24px}
-button,.dl{font:800 18px Archivo,sans-serif;font-stretch:112%;background:var(--red);color:#fff;border:0;padding:14px 28px;min-height:52px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-button:disabled{background:var(--mute);cursor:not-allowed}
-button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-offset:3px}
-#status{color:var(--mute)}
-#status.err{color:var(--red);font-weight:600}
-#result{display:none;margin-top:28px;border-top:8px solid var(--red);padding-top:18px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:12px 0 20px}
+button.go,.dl{font:800 18px Archivo,sans-serif;font-stretch:112%;background:var(--red);color:#fff;border:0;padding:14px 28px;min-height:52px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.go:disabled{background:var(--mute);cursor:not-allowed}
+button.go:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button.link{background:none;border:0;color:var(--mute);text-decoration:underline;font:15px Archivo,sans-serif;cursor:pointer;padding:8px 0;min-height:44px}
+.status{color:var(--mute)}
+.status.err{color:var(--red);font-weight:600}
+.result{display:none;margin-top:28px;border-top:8px solid var(--red);padding-top:18px}
+.result h2{font-size:28px;margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:12px 0 20px}
 .figs div{border-top:2px solid var(--line);padding-top:6px}
-.figs b{display:block;font-size:24px;font-weight:800;font-stretch:112%;line-height:1.1}
+.figs b{display:block;font-size:24px;font-weight:800;font-stretch:112%;line-height:1.1;font-variant-numeric:tabular-nums}
 .figs span{color:var(--mute);font-size:14px}
+.dls{display:flex;gap:12px;flex-wrap:wrap}
+.warns{margin:18px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
 .note{color:var(--mute);font-size:14px;margin-top:28px}
-@media(max-width:600px){.step{grid-template-columns:44px minmax(0,1fr)}.num{font-size:30px}.opts{grid-template-columns:minmax(0,1fr)}}
+details.sec{border-bottom:1px solid var(--line)}
+details.sec summary{cursor:pointer;padding:14px 0;font-weight:800;font-size:19px;list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary::after{content:"+";font-size:26px;line-height:1}
+details.sec[open] summary::after{content:"−"}
+details.sec summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+details.sec summary small{font-weight:400;color:var(--mute);font-size:14px;margin-left:8px}
+.secbody{padding:0 0 18px}
+.secbody p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
+.grid label{display:block;font-size:14px;font-weight:600;margin-bottom:3px}
+.engwrap{overflow-x:auto;border:1px solid var(--line)}
+table.eng{border-collapse:collapse;font-size:14px}
+table.eng th,table.eng td{border:1px solid var(--soft);padding:2px}
+table.eng th{background:var(--soft);font-weight:700;padding:6px 8px;white-space:nowrap;text-align:left}
+table.eng thead th{text-align:center}
+table.eng input{width:74px;border:0;padding:6px;font-size:15px;background:transparent}
+table.eng input:focus{outline:2px solid var(--red)}
+table.eng th[scope=row]{position:sticky;left:0;z-index:1}
+.pair{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:end}
+.pair .h{font-size:13px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.pair .l{font-weight:600;font-size:14px;align-self:center}
+@media(max-width:600px){.step{grid-template-columns:44px minmax(0,1fr)}.num{font-size:30px}.opts{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair .l{grid-column:1/-1;margin-top:6px}.pair .h.lh{display:none}}
 </style>
 </head>
 <body>
 <main>
 <header>
   <h1>Daily report builder</h1>
-  <p>Upload the two billing exports, then press Run. Your files are processed inside this browser and are never uploaded to a server.</p>
+  <p>Your files are processed inside this browser and are never uploaded to a server.</p>
 </header>
 
+<div class="tabs" role="tablist" aria-label="Plant">
+  <button role="tab" id="tab-solar" aria-controls="p-solar" aria-selected="true">Solar</button>
+  <button role="tab" id="tab-ipp4" aria-controls="p-ipp4" aria-selected="false" tabindex="-1">IPP4</button>
+</div>
+
+<!-- ============================== SOLAR ============================== -->
+<section class="panel" id="p-solar" role="tabpanel" aria-labelledby="tab-solar">
+<p class="lead">Upload the two billing exports, then press Run.</p>
 <form id="f" class="steps">
   <div class="step"><div class="num">1</div><div>
     <h2>Exported energy</h2>
@@ -70,81 +111,180 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
 </form>
 
 <div class="run">
-  <button id="go" type="button" disabled>Run</button>
-  <span id="status" role="status">Loading the Excel engine…</span>
+  <button id="go" class="go" type="button" disabled>Run</button>
+  <span id="status" class="status" role="status">Loading the Excel engine…</span>
 </div>
 
-<section id="result" aria-live="polite">
-  <h2 id="rtitle" style="font-size:28px;margin:0"></h2>
+<section id="result" class="result" aria-live="polite">
+  <h2 id="rtitle"></h2>
   <div class="figs" id="figs"></div>
   <a class="dl" id="dl" href="#">Download report</a>
 </section>
 
 <p class="note">Billing files must be the ones saved by Excel (with calculated values). If a value is missing, the page says which one.</p>
+</section>
+
+<!-- ============================== IPP4 ============================== -->
+<section class="panel" id="p-ipp4" role="tabpanel" aria-labelledby="tab-ipp4" hidden>
+<p class="lead">Makes the IPP4 daily report and the NEPCO daily report. Energy, fuel, gas and temperature come from the billing file. Type the plant readings below; this browser remembers them, so tomorrow the previous readings are filled in for you.</p>
+
+<div class="steps">
+  <div class="step"><div class="num">1</div><div>
+    <h2>Energy charge billing file</h2>
+    <label class="drop" id="i-drop"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
+  </div></div>
+  <div class="step"><div class="num">2</div><div>
+    <h2>Report date</h2><p>After the first report this is set to the next day. Choosing a day you already made brings back its readings.</p>
+    <div style="max-width:220px"><label class="f" for="i-day">Report date</label><input type="date" id="i-day"></div>
+  </div></div>
+  <div class="step"><div class="num">3</div><div>
+    <h2>Plant readings</h2><p>Empty fields stay empty in the report.</p>
+    <div id="i-form"></div>
+  </div></div>
+</div>
+
+<div class="run">
+  <button id="i-go" class="go" type="button" disabled>Run</button>
+  <span id="i-status" class="status" role="status">Loading the Excel engine…</span>
+</div>
+
+<section id="i-result" class="result" aria-live="polite">
+  <h2 id="i-rtitle"></h2>
+  <div class="figs" id="i-figs"></div>
+  <div class="dls">
+    <a class="dl" id="i-dl1" href="#">IPP4 report</a>
+    <a class="dl" id="i-dl2" href="#">NEPCO report</a>
+  </div>
+  <ul class="warns" id="i-warns"></ul>
+</section>
+
+<p class="note">Energy figures are the billing meter values, which can differ slightly from SCADA. <button class="link" id="i-reset" type="button">Forget saved readings</button></p>
+</section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
 <script>
+const $ = id => document.getElementById(id);
+const setStatus = (el, t, err) => { el.textContent = t; el.className = 'status' + (err ? ' err' : ''); };
+let py = null, pyErr = null, ipp4Err = null;
+const readyHooks = [];
+
+/* ---------- tabs ---------- */
+{
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const show = (t, focus) => {
+    for (const x of tabs) {
+      const on = x === t;
+      x.setAttribute('aria-selected', on);
+      x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute('aria-controls')).hidden = !on;
+    }
+    if (focus) t.focus();
+    history.replaceState(null, '', t.id === 'tab-ipp4' ? '#ipp4' : '#solar');
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(t));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      }
+    });
+  });
+  if (location.hash === '#ipp4') show($('tab-ipp4'));
+}
+
+/* ---------- shared: file drop ---------- */
+function dropZone(d, onFile) {
+  const inp = d.querySelector('input');
+  const set = f => {
+    if (!f) return;
+    d.querySelector('.name').textContent = f.name;
+    d.classList.add('ok');
+    onFile(f);
+  };
+  inp.addEventListener('change', () => set(inp.files[0]));
+  d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+  d.addEventListener('dragleave', () => d.classList.remove('over'));
+  d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); set(e.dataTransfer.files[0]); });
+}
+const buf = async f => new Uint8Array(await f.arrayBuffer());
+const fetchBytes = async url => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Could not load ' + url);
+  return new Uint8Array(await r.arrayBuffer());
+};
+const xlsxUrl = (bytes, old) => {
+  if (old) URL.revokeObjectURL(old);
+  return URL.createObjectURL(new Blob([bytes], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+};
+const lastLine = e => String(e.message || e).trim().split('\n').filter(Boolean).pop();
+function showFigs(box, figs) {
+  box.textContent = '';
+  for (const [k, v] of figs) {
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = v;
+    const sp = document.createElement('span'); sp.textContent = k;
+    d.append(b, sp); box.append(d);
+  }
+}
+
+/* ---------- Python engine ---------- */
+async function boot() {
+  try {
+    py = await loadPyodide();
+    const wheels = [
+      'https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl',
+      'https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl',
+    ];
+    for (const w of wheels) {
+      const r = await fetch(w);
+      if (!r.ok) throw new Error('Could not load ' + w.split('/').pop());
+      py.unpackArchive(await r.arrayBuffer(), 'wheel');
+    }
+    const r = await fetch('fill_report.py', {cache: 'no-cache'});
+    if (!r.ok) throw new Error('Could not load fill_report.py');
+    py.FS.writeFile('/home/pyodide/fill_report.py', await r.text());
+    await py.runPythonAsync('import fill_report');
+    try {
+      const r2 = await fetch('ipp4_report.py', {cache: 'no-cache'});
+      if (!r2.ok) throw new Error('Could not load ipp4_report.py');
+      py.FS.writeFile('/home/pyodide/ipp4_report.py', await r2.text());
+      await py.runPythonAsync('import ipp4_report');
+    } catch (e2) { ipp4Err = e2; }
+  } catch (e) {
+    py = null; pyErr = e;
+  }
+  for (const h of readyHooks) h();
+}
+
+/* ============================== SOLAR ============================== */
 {
   const files = {};
-  const $ = id => document.getElementById(id);
-  const status = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
+  const st = $('status');
+  let template = null, lastUrl = null;
   const ready = () => { $('go').disabled = !(py && files.exported && files.imported && template); };
-  let py = null, template = null;
+  for (const d of document.querySelectorAll('#p-solar .drop')) dropZone(d, f => { files[d.dataset.key] = f; ready(); });
 
-  for (const d of document.querySelectorAll('.drop')) {
-    const inp = d.querySelector('input');
-    const set = f => {
-      if (!f) return;
-      files[d.dataset.key] = f;
-      d.querySelector('.name').textContent = f.name;
-      d.classList.add('ok');
-      ready();
-    };
-    inp.addEventListener('change', () => set(inp.files[0]));
-    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
-    d.addEventListener('dragleave', () => d.classList.remove('over'));
-    d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); set(e.dataTransfer.files[0]); });
-  }
-
-  async function boot() {
+  readyHooks.push(async () => {
+    if (!py) { setStatus(st, 'The Excel engine failed to load: ' + pyErr.message, true); return; }
     try {
-      py = await loadPyodide();
-      status('Loading the Excel library…');
-      const wheels = [
-        'https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl',
-        'https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl',
-      ];
-      for (const w of wheels) {
-        const r = await fetch(w);
-        if (!r.ok) throw new Error('Could not load ' + w.split('/').pop());
-        py.unpackArchive(await r.arrayBuffer(), 'wheel');
-      }
       const t = await fetch('template.b64');
       if (!t.ok) throw new Error('Could not load the report template');
       const bin = atob((await t.text()).trim());
       template = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) template[i] = bin.charCodeAt(i);
-      const src = await (await fetch('fill_report.py')).text();
-      py.FS.writeFile('/home/pyodide/fill_report.py', src);
-      await py.runPythonAsync('import fill_report');
-      status('Ready. Add the two files and press Run.');
+      setStatus(st, 'Ready. Add the two files and press Run.');
       ready();
-    } catch (e) {
-      py = null;
-      status('The Excel engine failed to load: ' + e.message, true);
-    }
-  }
-  boot();
+    } catch (e) { setStatus(st, e.message, true); }
+  });
 
-  let lastUrl = null;
   $('go').addEventListener('click', async () => {
     $('go').disabled = true;
     $('result').style.display = 'none';
-    status('Working… this takes a few seconds.');
+    setStatus(st, 'Working… this takes a few seconds.');
     await new Promise(r => setTimeout(r, 30));
     try {
-      const buf = async f => new Uint8Array(await f.arrayBuffer());
       py.globals.set('ex_b', await buf(files.exported));
       py.globals.set('im_b', await buf(files.imported));
       py.globals.set('tp_b', template);
@@ -159,37 +299,303 @@ data, s = fill_report.fill(bytes(ex_b.to_py()), bytes(im_b.to_py()), bytes(tp_b.
       const bytes = dataProxy.toJs ? dataProxy.toJs() : dataProxy;
       res.destroy();
       const s = JSON.parse(sJson);
-      if (lastUrl) URL.revokeObjectURL(lastUrl);
-      lastUrl = URL.createObjectURL(new Blob([bytes], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      lastUrl = xlsxUrl(bytes, lastUrl);
       $('dl').href = lastUrl;
       $('dl').download = s.filename;
       $('rtitle').textContent = 'Report for ' + s.day + ' is ready';
-      const figs = [
+      showFigs($('figs'), [
         ['Exported', s.exported_mwh.toFixed(3) + ' MWh'],
         ['Generated', s.generated_mwh.toFixed(3) + ' MWh'],
         ['Imported', s.imported_mwh.toFixed(3) + ' MWh'],
         ['Month exported', s.month_exported_mwh.toFixed(3) + ' MWh'],
         ['PRm', typeof s.prm === 'number' ? (s.prm * 100).toFixed(2) + ' %' : String(s.prm)],
         ['Availability', typeof s.availability === 'number' ? (s.availability * 100).toFixed(1) + ' %' : String(s.availability)],
-      ];
-      const box = $('figs');
-      box.textContent = '';
-      for (const [k, v] of figs) {
-        const d = document.createElement('div');
-        const b = document.createElement('b'); b.textContent = v;
-        const sp = document.createElement('span'); sp.textContent = k;
-        d.append(b, sp); box.append(d);
-      }
+      ]);
       $('result').style.display = 'block';
-      status('Done.');
+      setStatus(st, 'Done.');
     } catch (e) {
-      const msg = String(e.message || e).trim().split('\n').filter(Boolean).pop();
-      status('Error: ' + msg, true);
+      setStatus(st, 'Error: ' + lastLine(e), true);
     } finally {
       ready();
     }
   });
 }
+
+/* ============================== IPP4 ============================== */
+{
+  const KEY = 'ipp4.saved.v1';
+  const st = $('i-status');
+  let energy = null, defaults = null, tpl = null, urls = [null, null];
+  const ready = () => { $('i-go').disabled = !(py && energy && defaults); };
+  dropZone($('i-drop'), f => { energy = f; ready(); });
+
+  const G = n => Array.from({length: n}, (_, i) => i);
+  const ENG = G(16).map(i => 'GEN#' + (i + 1));
+  const TOT = ['HFO Q002', 'HFO Q003', 'LFO Q001', 'LFO Q002', 'LFO check Q005', 'LFO check Q006', 'Pilot return Q003', 'Pilot supply Q004'];
+
+  // section spec: [title, hint, open, builder]
+  const SECTIONS = [
+    ['Per engine', 'maintenance, faults, emissions, ammonia', true, engTable],
+    ['Utility water', 'meter readings in m³', false, () => pairs([
+      ['RO plant inlet + raw water', 'water_prev.0', 'water_new.0'],
+      ['RO plant outlet', 'water_prev.1', 'water_new.1'],
+      ['Boiler feed water make-up', 'water_prev.2', 'water_new.2'],
+      ['Raw water', 'water_prev.3', 'water_new.3'],
+    ], 'Previous', 'New', [['RO plant reject water (m³)', 'ro_reject']])],
+    ['Auxiliary boilers', 'gas and LFO meters in m³', false, () => pairs([
+      ['Boiler 901 gas', 'boiler_gas_prev.0', 'boiler_gas_new.0'],
+      ['Boiler 902 gas', 'boiler_gas_prev.1', 'boiler_gas_new.1'],
+      ['Boiler 901 LFO', 'boiler_lfo_prev.0', 'boiler_lfo_new.0'],
+      ['Boiler 902 LFO', 'boiler_lfo_prev.1', 'boiler_lfo_new.1'],
+    ], 'Previous', 'New')],
+    ['Tanks and weather (IPP4 report)', 'levels in %', false, () => grid([
+      ['HFO tank 901 (%)', 'hfo_tank_pct.0'], ['HFO tank 902 (%)', 'hfo_tank_pct.1'],
+      ['HFO tank 903 (%)', 'hfo_tank_pct.2'], ['HFO tank 904 (%)', 'hfo_tank_pct.3'],
+      ['LFO tank 901 (%)', 'lfo_tank_pct.0'], ['LFO tank 902 (%)', 'lfo_tank_pct.1'],
+      ['HFO tank in service (no.)', 'hfo_tank_service'], ['HFO tank in filling (no.)', 'hfo_tank_filling'],
+      ['Sludge tank level (%)', 'sludge_pct'], ['Ammonia tank level (%)', 'nh3_tank_pct'],
+      ['Average humidity (%)', 'humidity'],
+    ])],
+    ['Fuel, costs and notes', '', false, () => {
+      const w = grid([
+        ['LFO aux consumption (kg)', 'lfo_aux_kg'], ['VOMC (k USD)', 'vomc_kusd'],
+        ['Dependable capacity (MW)', 'dc_mw'],
+      ]);
+      const lab = document.createElement('label'); lab.className = 'f'; lab.htmlFor = 'i-act';
+      lab.textContent = 'Activities (one line each, up to 10)';
+      lab.style.marginTop = '14px';
+      const ta = document.createElement('textarea'); ta.id = 'i-act'; ta.dataset.path = 'activities'; ta.dataset.text = '1';
+      ta.placeholder = 'DG# 09 was not available from 06:25 till 18:00 due to …';
+      const box = document.createElement('div'); box.append(w, lab, ta); return box;
+    }],
+    ['NEPCO meter readings', 'MVArh and fuel totalizers', false, () => {
+      const box = document.createElement('div');
+      const p = document.createElement('p');
+      p.textContent = 'An empty totalizer reading is estimated from the billing flow meters.';
+      box.append(p, pairs([
+        ...G(4).map(k => [`AET 90${k + 1} exported MVArh`, `nepco.mvar_prev.${k}`, `nepco.mvar_new.${k}`]),
+        ...TOT.map((t, k) => [t + ' (kg)', `nepco.tot_prev.${k}`, `nepco.tot_new.${k}`]),
+      ], 'At 00:00 (previous)', 'At 24:00 (new)'));
+      return box;
+    }],
+    ['Carried from the last report', 'filled in after each run', false, () => {
+      const box = document.createElement('div');
+      const p = document.createElement('p');
+      p.textContent = 'Totals at the end of this date. Running hours and YTD export are moved forward to the report date using the billing file.';
+      const g = grid([
+        ['Values at end of (date)', 'base.date', 'date'],
+        ['YTD exported energy (MWh)', 'base.ytd_export_mwh'],
+        ['Days without LTI', 'base.lti_days'],
+      ]);
+      const h = document.createElement('p'); h.textContent = 'Total running hours'; h.style.margin = '14px 0 6px'; h.style.fontWeight = '700'; h.style.color = 'inherit';
+      box.append(p, g, h, grid(ENG.map((e, i) => [e, `base.run_hours.${i}`])));
+      return box;
+    }],
+  ];
+
+  let uid = 0;
+  function field(label, path, type) {
+    const id = 'i-f' + (uid++);
+    const d = document.createElement('div');
+    const l = document.createElement('label'); l.htmlFor = id; l.textContent = label;
+    const i = document.createElement('input'); i.id = id; i.type = type || 'number'; i.step = 'any'; i.dataset.path = path;
+    if (type === 'date') i.dataset.text = '1';
+    d.append(l, i); return d;
+  }
+  function grid(items) {
+    const g = document.createElement('div'); g.className = 'grid';
+    for (const [l, p, t] of items) g.append(field(l, p, t));
+    return g;
+  }
+  function pairs(rows, h1, h2, extra) {
+    const box = document.createElement('div');
+    const g = document.createElement('div'); g.className = 'pair';
+    for (const [t, c] of [['', 'h lh'], [h1, 'h'], [h2, 'h']]) { const s = document.createElement('span'); s.className = c; s.textContent = t; g.append(s); }
+    for (const [label, p1, p2] of rows) {
+      const s = document.createElement('span'); s.className = 'l'; s.textContent = label; g.append(s);
+      for (const [p, h] of [[p1, h1], [p2, h2]]) {
+        const id = 'i-f' + (uid++);
+        const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.id = id; i.dataset.path = p;
+        i.setAttribute('aria-label', label + ', ' + h.toLowerCase());
+        g.append(i);
+      }
+    }
+    box.append(g);
+    if (extra) { const e = grid(extra); e.style.marginTop = '14px'; box.append(e); }
+    return box;
+  }
+  function engTable() {
+    const rows = [['Maintenance (h)', 'eng.maint'], ['Shut by NEPCO fault (h)', 'eng.fault'], ['NOx (mg/Nm³)', 'eng.nox'], ['SOx (mg/Nm³)', 'eng.sox'], ['Ammonia (L)', 'eng.nh3']];
+    const w = document.createElement('div'); w.className = 'engwrap';
+    const t = document.createElement('table'); t.className = 'eng';
+    const hr = t.createTHead().insertRow();
+    const c0 = document.createElement('th'); c0.textContent = ''; hr.append(c0);
+    for (const e of ENG) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = e.replace('GEN#', ''); th.title = e; hr.append(th); }
+    const tb = t.createTBody();
+    for (const [label, p] of rows) {
+      const tr = tb.insertRow();
+      const th = document.createElement('th'); th.scope = 'row'; th.textContent = label; tr.append(th);
+      G(16).forEach(i => {
+        const td = tr.insertCell();
+        const inp = document.createElement('input'); inp.type = 'number'; inp.step = 'any'; inp.dataset.path = `${p}.${i}`;
+        inp.setAttribute('aria-label', `${label}, ${ENG[i]}`);
+        td.append(inp);
+      });
+    }
+    w.append(t); return w;
+  }
+
+  const form = $('i-form');
+  for (const [title, hint, open, build] of SECTIONS) {
+    const d = document.createElement('details'); d.className = 'sec'; d.open = open;
+    const s = document.createElement('summary');
+    const span = document.createElement('span'); span.textContent = title;
+    if (hint) { const sm = document.createElement('small'); sm.textContent = hint; span.append(sm); }
+    s.append(span);
+    const b = document.createElement('div'); b.className = 'secbody'; b.append(build());
+    d.append(s, b); form.append(d);
+  }
+
+  const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const setPath = (o, p, v) => {
+    const ks = p.split('.'); let a = o;
+    for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]];
+    a[ks[ks.length - 1]] = v;
+  };
+  const merge = (a, b) => {
+    if (Array.isArray(a) && Array.isArray(b)) return Array.from({length: Math.max(a.length, b.length)}, (_, i) => (b[i] === undefined ? a[i] : merge(a[i], b[i])));
+    if (a == null) return b;
+    if (a && typeof a === 'object' && !Array.isArray(a) && b && typeof b === 'object') {
+      const o = {...a}; for (const k of Object.keys(b)) o[k] = k in a ? merge(a[k], b[k]) : b[k]; return o;
+    }
+    return b === undefined ? a : b;
+  };
+  // Saved: {lastDay, carry: readings for the day after lastDay, days: {date: readings used for that date}}
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const nextDay = iso => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  const CARRIED = /^(base\.|water_prev|boiler_\w+_prev|nepco\.(mvar|tot)_prev)/;
+  let state = null;
+  function source(day) {
+    const sv = saved();
+    if (!sv.lastDay) return {src: {}, kind: 'new'};
+    if (day && sv.days && sv.days[day]) return {src: sv.days[day], kind: 'redo'};
+    if (!day || day > sv.lastDay) return {src: sv.carry || {}, kind: 'next'};
+    return {src: sv.carry || {}, kind: 'unknown'};
+  }
+  // all=true replaces every field; otherwise only the carried ("previous") fields change
+  function fillForm(all = true) {
+    const {src, kind} = source($('i-day').value);
+    state = merge(defaults, src);
+    for (const el of form.querySelectorAll('[data-path]')) {
+      const p = el.dataset.path;
+      if (!all && !CARRIED.test(p)) continue;
+      const v = getPath(state, p);
+      el.value = v == null ? '' : v;
+    }
+    return kind;
+  }
+  function collect() {
+    const o = JSON.parse(JSON.stringify(state));
+    for (const el of form.querySelectorAll('[data-path]')) {
+      const raw = el.value.trim();
+      setPath(o, el.dataset.path, el.dataset.text ? raw : (raw === '' ? null : Number(raw)));
+    }
+    o.day = $('i-day').value || null;
+    return o;
+  }
+
+  readyHooks.push(() => {
+    if (!py) { setStatus(st, 'The Excel engine failed to load: ' + pyErr.message, true); return; }
+    if (ipp4Err) { setStatus(st, 'The IPP4 report code failed to load: ' + ipp4Err.message, true); return; }
+    defaults = JSON.parse(py.runPython('ipp4_report.defaults_json()'));
+    const sv = saved();
+    if (sv.lastDay && !$('i-day').value) $('i-day').value = nextDay(sv.lastDay);
+    fillForm();
+    setStatus(st, 'Ready. Add the billing file and press Run.');
+    ready();
+  });
+
+  $('i-reset').addEventListener('click', () => {
+    if (!confirm('Forget the readings saved in this browser and go back to the template values?')) return;
+    localStorage.removeItem(KEY);
+    if (defaults) { fillForm(); setStatus(st, 'Saved readings forgotten.'); }
+  });
+
+  $('i-go').addEventListener('click', async () => {
+    if (!$('i-day').value && saved().lastDay) {
+      setStatus(st, 'Choose the report date (the previous readings depend on it).', true);
+      $('i-day').focus();
+      return;
+    }
+    $('i-go').disabled = true;
+    $('i-result').style.display = 'none';
+    setStatus(st, 'Working… reading the billing file takes up to a minute.');
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      if (!tpl) tpl = await Promise.all([fetchBytes('templates/ipp4.xlsx'), fetchBytes('templates/nepco.xlsx')]);
+      py.globals.set('en_b', await buf(energy));
+      py.globals.set('t1_b', tpl[0]);
+      py.globals.set('t2_b', tpl[1]);
+      py.globals.set('inp_s', JSON.stringify(collect()));
+      const res = await py.runPythonAsync(`
+import ipp4_report, json
+a, b, s = ipp4_report.fill(bytes(en_b.to_py()), bytes(t1_b.to_py()), bytes(t2_b.to_py()), inp_s)
+(a, b, json.dumps(s, default=str))`);
+      const [aP, bP, sJson] = res.toJs();
+      const a = aP.toJs ? aP.toJs() : aP, b = bP.toJs ? bP.toJs() : bP;
+      res.destroy();
+      const s = JSON.parse(sJson);
+      urls[0] = xlsxUrl(a, urls[0]); urls[1] = xlsxUrl(b, urls[1]);
+      $('i-dl1').href = urls[0]; $('i-dl1').download = s.ipp4_filename;
+      $('i-dl2').href = urls[1]; $('i-dl2').download = s.nepco_filename;
+      $('i-rtitle').textContent = 'Reports for ' + s.day + ' are ready';
+      const f3 = v => (typeof v === 'number' ? v.toLocaleString('en-US', {maximumFractionDigits: 3}) : '–');
+      showFigs($('i-figs'), [
+        ['Gross generation', f3(s.gross_mwh) + ' MWh'],
+        ['Exported', f3(s.export_mwh) + ' MWh'],
+        ['Aux consumption', f3(s.aux_mwh) + ' MWh'],
+        ['Imported', f3(s.import_mwh) + ' MWh'],
+        ['Natural gas', f3(s.ng_sm3) + ' Sm³'],
+        ['LFO', f3(s.lfo_t) + ' t'],
+      ]);
+      const ul = $('i-warns'); ul.textContent = '';
+      for (const w of s.warnings) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+      // remember readings: this day's own readings, and (if it is the latest day) what carries to the next day
+      const used = collect(); used.day = s.day_iso;
+      const sv = saved();
+      sv.days = sv.days || {};
+      sv.days[s.day_iso] = used;
+      for (const k of Object.keys(sv.days).sort().slice(0, -45)) delete sv.days[k];
+      if (!sv.lastDay || s.day_iso >= sv.lastDay) {
+        sv.carry = merge(s.carry, {
+          hfo_tank_pct: used.hfo_tank_pct, lfo_tank_pct: used.lfo_tank_pct,
+          sludge_pct: used.sludge_pct, nh3_tank_pct: used.nh3_tank_pct,
+        });
+        sv.lastDay = s.day_iso;
+      }
+      delete sv.used;
+      localStorage.setItem(KEY, JSON.stringify(sv));
+      $('i-result').style.display = 'block';
+      setStatus(st, 'Done. Today\'s readings are saved for the next report.');
+    } catch (e) {
+      setStatus(st, 'Error: ' + lastLine(e), true);
+    } finally {
+      ready();
+    }
+  });
+
+  // a date that was already run brings back all its readings; a later date gets the carried "previous" readings
+  $('i-day').addEventListener('change', () => {
+    if (!defaults) return;
+    const {kind} = source($('i-day').value);
+    fillForm(true);
+    if (kind === 'redo') setStatus(st, 'Readings used for this date are filled in again.');
+    else if (kind === 'unknown') setStatus(st, 'No saved readings for this date: check the previous readings and the carried values.', true);
+    else setStatus(st, 'Ready.');
+  });
+}
+
+boot();
 </script>
 </body>
 </html>

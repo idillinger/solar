@@ -44,3 +44,45 @@ To test locally: `python -m http.server 8000`, open http://localhost:8000
 (opening `index.html` directly from disk does not work).
 
 The same `fill_report.py` is used by the website and the command line.
+
+# IPP4 and NEPCO daily reports (IPP4 tab)
+
+`ipp4_report.py` fills two reports from the **EnergyCharge** billing workbook
+(`PPA_..._EnergyCharge-*.xlsx`) and the readings typed on the page:
+
+- `templates/ipp4.xlsx`: AES Levant IPP4 daily report
+- `templates/nepco.xlsx`: NEPCO daily report (Fuel and Energy sheet)
+
+## From the billing file
+| Report value | Billing source (EnergyCharge) |
+|---|---|
+| Gross generation per engine | Inputforinformation T..AI, sum of the day's 48 half-hours |
+| Engine run hours | InputCalculation AP/BG/BX running fractions ÷ 2 |
+| Exported energy | InputCalculation X..AA ÷ 2 |
+| Aux consumption | Inputforinformation CE ÷ 1000 |
+| Imported energy | Inputforinformation CP |
+| Actual heat rate, GHR | Dailyreportsum G, H |
+| MTD capacity factor | Dailyreportsum C, days 1..D ÷ (D × 24 × dependable capacity) |
+| Natural gas Sm3 / GJ | Inputforinformation IC at next-day 00:00 / HT counter |
+| LFO, pilot fuel | InputCalculation FA, FB |
+| LFO per engine | Inputforinformation CR..DG counters over the previous day |
+| Gas LHV/HHV/methane | Inputforinformation HQ/HO/IK at 23:30 of the day before |
+| Ambient temperature | InputCalculation DO, average |
+| Hourly MW profile | Inputforinformation AJ, two half-hours around each hour |
+| NEPCO transformer MWh readings | InputCalculation D/I/N/S at 00:00 and next-day 00:00 |
+
+A day is the 48 rows stamped 00:00 to 23:30. Energy figures are billing meter
+values and can differ slightly from SCADA.
+
+## Typed on the page
+Maintenance and fault hours, NOx/SOx, ammonia, water meters, aux-boiler meters,
+tank levels, humidity, VOMC, activities, MVArh readings, fuel totalizers (estimated
+from billing flows when left empty). The browser saves each
+day's readings, so the next day's "previous" readings, total running hours, YTD
+export and days without LTI are filled in automatically.
+
+## Run on a computer
+```bash
+python ipp4_report.py EnergyCharge.xlsx --day 2026-12-11 --inputs readings.json
+```
+`readings.json` uses the same keys as `DEFAULTS` in `ipp4_report.py`.
