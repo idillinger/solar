@@ -5,7 +5,7 @@ Fills the AM Solar daily report from the billing exports.
 ## What it needs
 1. `ExportedEnergy-*.xlsx` (billing export)
 2. `ImportedEnergy-*.xlsx` (billing import)
-3. Any previous `Daily_Report_*.xlsx` (used as the layout; every value is replaced)
+The report layout is built in (`template.xlsx`, stored for the website as `template.b64`).
 
 `main_invoice` and `PF_calculator` are not needed.
 
@@ -32,7 +32,7 @@ All formulas in the report (totals, load sharing, capacity factors, CO2) are kep
 ## Run on a computer
 ```bash
 pip install openpyxl
-python fill_report.py ExportedEnergy.xlsx ImportedEnergy.xlsx Daily_Report_old.xlsx [--day 2026-12-17]
+python fill_report.py ExportedEnergy.xlsx ImportedEnergy.xlsx template.xlsx [--day 2026-12-17]
 ```
 
 ## Website

@@ -48,7 +48,7 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
 <main>
 <header>
   <h1>Daily report builder</h1>
-  <p>Upload the two billing exports and the last daily report, then press Run. Your files are processed inside this browser and are never uploaded to a server.</p>
+  <p>Upload the two billing exports, then press Run. Your files are processed inside this browser and are never uploaded to a server.</p>
 </header>
 
 <form id="f" class="steps">
@@ -61,14 +61,10 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
     <label class="drop" data-key="imported"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
   </div></div>
   <div class="step"><div class="num">3</div><div>
-    <h2>Last daily report</h2><p>Any previous Daily_Report file. It is used as the layout and every value is replaced.</p>
-    <label class="drop" data-key="template"><input type="file" accept=".xlsx"><span class="name">Choose or drop file</span></label>
-  </div></div>
-  <div class="step"><div class="num">4</div><div>
     <h2>Options</h2><p>Leave the date empty to use the last complete day in the export file.</p>
     <div class="opts">
       <div><label class="f" for="day">Report date</label><input type="date" id="day"></div>
-      <div><label class="f" for="notes">Operation and maintenance notes (up to 4 lines)</label><textarea id="notes" placeholder="Leave empty to keep the notes from the last report"></textarea></div>
+      <div><label class="f" for="notes">Operation and maintenance notes (up to 4 lines)</label><textarea id="notes" placeholder="Optional"></textarea></div>
     </div>
   </div></div>
 </form>
@@ -93,8 +89,8 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
   const files = {};
   const $ = id => document.getElementById(id);
   const status = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
-  const ready = () => { $('go').disabled = !(py && files.exported && files.imported && files.template); };
-  let py = null;
+  const ready = () => { $('go').disabled = !(py && files.exported && files.imported && template); };
+  let py = null, template = null;
 
   for (const d of document.querySelectorAll('.drop')) {
     const inp = d.querySelector('input');
@@ -124,10 +120,15 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
         if (!r.ok) throw new Error('Could not load ' + w.split('/').pop());
         py.unpackArchive(await r.arrayBuffer(), 'wheel');
       }
+      const t = await fetch('template.b64');
+      if (!t.ok) throw new Error('Could not load the report template');
+      const bin = atob((await t.text()).trim());
+      template = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) template[i] = bin.charCodeAt(i);
       const src = await (await fetch('fill_report.py')).text();
       py.FS.writeFile('/home/pyodide/fill_report.py', src);
       await py.runPythonAsync('import fill_report');
-      status('Ready. Add the three files and press Run.');
+      status('Ready. Add the two files and press Run.');
       ready();
     } catch (e) {
       py = null;
@@ -146,7 +147,7 @@ button:focus-visible,.dl:focus-visible{outline:3px solid var(--line);outline-off
       const buf = async f => new Uint8Array(await f.arrayBuffer());
       py.globals.set('ex_b', await buf(files.exported));
       py.globals.set('im_b', await buf(files.imported));
-      py.globals.set('tp_b', await buf(files.template));
+      py.globals.set('tp_b', template);
       py.globals.set('day_s', $('day').value || null);
       const n = $('notes').value.trim();
       py.globals.set('notes_s', n ? n : null);

@@ -206,9 +206,9 @@ def fill(exported, imported, template, day=None, notes=None):
     ev["A3"] = (f"Total exported {total:.3f} MWh | peak tilted irradiation "
                 f"{max(n_irr):.1f} W/m² | 144 samples")
     for k, t in enumerate(times):
-        ev.cell(6 + k, 1, t)
-        ev.cell(6 + k, 2, irr_avg[k])
-        ev.cell(6 + k, 3, energy[k])
+        ev.cell(6 + k, 1, t).number_format = "hh:mm"
+        ev.cell(6 + k, 2, irr_avg[k]).number_format = "0.0"
+        ev.cell(6 + k, 3, energy[k]).number_format = "0.0000"
 
     # ---- 'Irr & Energy' (1-min grid 05:00-19:59, linear interpolation) -----
     ie = wb["Irr & Energy"]
@@ -221,9 +221,9 @@ def fill(exported, imported, template, day=None, notes=None):
         w = f / 10
         irr = n_irr[i0] + (n_irr[i1] - n_irr[i0]) * w
         pw = (energy[i0] + (energy[i1] - energy[i0]) * w) * 6
-        ie.cell(2 + m, 4, start + dt.timedelta(minutes=300 + m))
-        ie.cell(2 + m, 8, irr)
-        ie.cell(2 + m, 9, pw)
+        ie.cell(2 + m, 4, start + dt.timedelta(minutes=300 + m)).number_format = "yyyy\\-mm\\-dd\\ hh:mm"
+        ie.cell(2 + m, 8, irr).number_format = "0.0"
+        ie.cell(2 + m, 9, pw).number_format = "0.0000"
 
     wb.calculation.fullCalcOnLoad = True
     out = io.BytesIO()
